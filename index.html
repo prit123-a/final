@@ -56,7 +56,19 @@
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
+      width: 100%;
       max-width: 1100px;
+    }
+
+    .section-divider {
+      width: 100%;
+      max-width: 900px;
+      height: 2px;
+      margin: 28px 0;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.45) 50%, transparent 100%);
+      filter: blur(1.5px);
+      box-shadow: 0 0 14px rgba(148, 163, 184, 0.35);
     }
 
     .college-btn {
@@ -241,16 +253,8 @@
 <body>
   <div class="today-date" id="dateText"></div>
 
-  <div class="btn-container">
+  <div class="btn-container" id="universitiesContainer">
     <!-- Active Link Buttons -->
-    <a class="college-btn btn-augsburg"
-      href="https://vibs.uni-augsburg.de/qisserver/pages/cs/sys/portal/hisinoneStartPage.faces" target="_blank"
-      rel="noopener noreferrer">
-      <span>Universität Augsburg</span>
-      <span class="btn-course">M.Sc. Computer Science</span>
-      <span class="btn-status-badge rejected">Rejected</span>
-    </a>
-
     <a class="college-btn btn-aalen" href="https://onlineportal.bewerbung.htw-aalen.de/bewerbung" target="_blank"
       rel="noopener noreferrer">
       <span>Hochschule Aalen</span>
@@ -264,10 +268,6 @@
       <span>Hochschule Coburg</span>
       <span class="btn-course">Autonomous Driving</span>
       <span class="btn-deadline" data-deadline="2026-12-02">2. December</span>
-    </a>
-
-    <a class="college-btn btn-uni-assist" href="https://my.uni-assist.de/" target="_blank" rel="noopener noreferrer">
-      uni-assist
     </a>
 
     <!-- Disabled / No-Link Buttons -->
@@ -334,6 +334,26 @@
     </button>
   </div>
 
+  <div class="section-divider" id="uniAssistDivider"></div>
+
+  <div class="btn-container" id="uniAssistContainer">
+    <a class="college-btn btn-uni-assist" href="https://my.uni-assist.de/" target="_blank" rel="noopener noreferrer">
+      uni-assist
+    </a>
+  </div>
+
+  <div class="section-divider" id="rejectedDivider"></div>
+
+  <div class="btn-container" id="rejectedContainer">
+    <a class="college-btn btn-augsburg"
+      href="https://vibs.uni-augsburg.de/qisserver/pages/cs/sys/portal/hisinoneStartPage.faces" target="_blank"
+      rel="noopener noreferrer">
+      <span>Universität Augsburg</span>
+      <span class="btn-course">M.Sc. Computer Science</span>
+      <span class="btn-status-badge rejected">Rejected</span>
+    </a>
+  </div>
+
   <script>
     (function () {
       const now = new Date();
@@ -343,7 +363,9 @@
 
       // Reset time to midnight for accurate day-difference calculation
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const container = document.querySelector('.btn-container');
+      const universitiesContainer = document.getElementById('universitiesContainer');
+      const uniAssistContainer = document.getElementById('uniAssistContainer');
+      const rejectedContainer = document.getElementById('rejectedContainer');
 
       // Update deadline text and attach computed diffDays to button elements
       document.querySelectorAll('.btn-deadline[data-deadline]').forEach(function (el) {
@@ -372,17 +394,21 @@
         }
       });
 
-      // Sort buttons:
-      // 1. Buttons with active upcoming deadlines (closest first: e.g. 6 days left -> 10 -> 21...)
-      // 2. Buttons with expired deadlines (most recently gone first, then gone longest ago)
-      // 3. Buttons with no deadline (uni-assist, placeholder/undecided)
-      // 4. Rejected buttons at the very end
-      const allButtons = Array.from(container.children);
-      allButtons.sort(function (a, b) {
-        const aRejected = a.querySelector('.btn-status-badge.rejected') !== null;
-        const bRejected = b.querySelector('.btn-status-badge.rejected') !== null;
-        if (aRejected !== bRejected) return aRejected ? 1 : -1;
+      // Route any uni-assist or rejected buttons into their separate containers
+      Array.from(universitiesContainer.children).forEach(function (btn) {
+        if (btn.classList.contains('btn-uni-assist')) {
+          uniAssistContainer.appendChild(btn);
+        } else if (btn.querySelector('.btn-status-badge.rejected') !== null) {
+          rejectedContainer.appendChild(btn);
+        }
+      });
 
+      // Sort universities container:
+      // 1. Buttons with active upcoming deadlines (closest first)
+      // 2. Buttons with expired deadlines (most recently gone first, then gone longest ago)
+      // 3. Buttons with no deadline
+      const universityButtons = Array.from(universitiesContainer.children);
+      universityButtons.sort(function (a, b) {
         const aHasDiff = a.dataset.diffDays !== undefined;
         const bHasDiff = b.dataset.diffDays !== undefined;
 
@@ -409,9 +435,15 @@
         return 0;
       });
 
-      allButtons.forEach(function (btn) {
-        container.appendChild(btn);
+      universityButtons.forEach(function (btn) {
+        universitiesContainer.appendChild(btn);
       });
+
+      // Hide dividers if their corresponding section is empty
+      document.getElementById('uniAssistDivider').style.display =
+        uniAssistContainer.children.length ? '' : 'none';
+      document.getElementById('rejectedDivider').style.display =
+        rejectedContainer.children.length ? '' : 'none';
     })();
   </script>
 </body>
